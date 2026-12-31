@@ -1,7 +1,16 @@
 <!DOCTYPE html>
 <html lang="tr"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,maximum-scale=5,user-scalable=yes,viewport-fit=cover">
 <meta name="theme-color" content="#0b1f4d">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Kaza Tut.">
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" type="image/svg+xml" href="/icon.svg">
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="/pwa-192x192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <title>Kaza Tutanağı</title>
 <style>
 :root{--n:#0b1f4d;--n2:#16346f;--o:#ff7a1a;--bg:#f2f5fb;--t:#1b2540;--hd:linear-gradient(135deg,#0b1f4d,#16346f);--hdt:#fff;--pill:#ffffff22;--pillb:#ffffff55;--l:#e6ebf7;--lt:#0b1f4d;--brd:#b6c2dc}
@@ -92,6 +101,16 @@ canvas{box-shadow:0 0 0 2px var(--brd)}
 .ocrc .or{width:20px;height:20px;border-radius:50%;border:2px solid var(--brd);flex:none;margin-top:9px;display:grid;place-items:center;background:#fff}
 .ocrc.on .or{border-color:var(--o)}
 .ocrc.on .or::after{content:"";width:10px;height:10px;border-radius:50%;background:var(--o)}
+.permlist{display:flex;flex-direction:column;gap:8px}
+.permrow{display:flex;align-items:center;gap:10px;padding:10px 11px;border:1.5px solid var(--brd);border-radius:12px;background:#fafbfe}
+.permrow .pi{width:36px;height:36px;border-radius:10px;background:var(--l);color:var(--lt);display:grid;place-items:center;flex:none}
+.permrow .pb{flex:1;min-width:0}
+.permrow .pb b{display:block;font-size:13.5px;color:var(--n)}
+.permrow .pb small{display:block;font-size:11.5px;font-weight:700;color:#6b7794;margin-top:1px}
+.permrow .pb small.ok{color:#1b5e20}
+.permrow .pb small.bad{color:#b71c1c}
+.permrow .btn{margin:0;padding:7px 12px;font-size:12.5px;border-radius:10px;flex:none}
+.pwa-note{font-size:12px;color:#5b6784;line-height:1.42;margin:6px 0 0}
 
 /* ===== v14: konum durum bildirimi, metin seçimi, saat adımlayıcı, silme düğmesi ===== */
 body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -391,6 +410,7 @@ nav button.on{box-shadow:0 2px 8px rgba(0,0,0,.18)}
 <main>
 <section id="home">
  <div class="mapbar"><a class="mb mg" href="#" id="mapG"><i><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><defs><clipPath id="gpc"><path d="M12 1.5C7.9 1.5 4.6 4.8 4.6 8.9c0 5.5 7.4 13.6 7.4 13.6s7.4-8.1 7.4-13.6c0-4.1-3.3-7.4-7.4-7.4z"/></clipPath></defs><g clip-path="url(#gpc)"><rect x="0" y="0" width="24" height="24" fill="#ea4335"/><polygon points="0,0 12,9 0,24" fill="#4285f4"/><polygon points="24,0 12,9 24,24" fill="#fbbc04"/><polygon points="0,24 12,9 24,24" fill="#34a853"/></g><circle cx="12" cy="8.9" r="2.9" fill="#fff"/></svg></i><span>Google Haritalar</span></a><a class="mb my" href="#" id="mapY"><i><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 1.5C7.9 1.5 4.6 4.8 4.6 8.9c0 5.5 7.4 13.6 7.4 13.6s7.4-8.1 7.4-13.6c0-4.1-3.3-7.4-7.4-7.4z" fill="#f03a22"/><circle cx="12" cy="8.9" r="3" fill="#fff"/></svg></i><span>Yandex Haritalar</span></a></div>
+ <button id="pwaHome" class="btn infob" type="button" style="display:none;width:100%;margin:10px 0 0;background:linear-gradient(135deg,#0b1f4d,#16346f);color:#fff"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg><span>Uygulamayı Telefona Yükle</span></button>
  <button id="info" class="btn o infob" style="width:100%;margin:10px 0"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9.5"/><path d="M12 11v5.5"/><path d="M12 7.6v.1"/></svg><span>Açıklama</span></button>
  <div id="list"></div>
 </section>
@@ -433,6 +453,41 @@ function vib(force){try{if((CFG.vib||force)&&navigator.vibrate)navigator.vibrate
 const saveCfg=()=>{try{localStorage.ks=JSON.stringify(CFG)}catch(_){}};
 function applyTheme(k){const T=(THEMES[k]||THEMES.klasik),r=document.documentElement.style;Object.entries(T).forEach(([a,b])=>{if(a!='ad'&&a!='tc')r.setProperty('--'+a,b)});const m=document.querySelector('meta[name=theme-color]');if(m)m.content=T.tc}
 applyTheme(CFG.tema);
+let _pwaPrompt=null,_onPwaChange=()=>{};
+const _isStandalone=()=>window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone===true;
+const _isIOS=/iphone|ipad|ipod/.test((navigator.userAgent||'').toLowerCase());
+const _syncPwaHome=()=>{const b=document.getElementById('pwaHome');if(!b)return;b.style.display=(!_isStandalone()&&_pwaPrompt)?'flex':'none';b.onclick=async()=>{if(!_pwaPrompt)return;try{await _pwaPrompt.prompt();const ch=await _pwaPrompt.userChoice;if(ch&&ch.outcome==='accepted'){_pwaPrompt=null;_syncPwaHome();_onPwaChange()}}catch(_){}}};
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();_pwaPrompt=e;_syncPwaHome();_onPwaChange()});
+window.addEventListener('appinstalled',()=>{_pwaPrompt=null;_syncPwaHome();_onPwaChange();toast('Uygulama ana ekrana eklendi.','ok')});
+document.addEventListener('DOMContentLoaded',_syncPwaHome);
+if('serviceWorker' in navigator){
+ const _regSW=()=>navigator.serviceWorker.register('/sw.js',{scope:'/'}).catch(err=>console.warn('SW kaydı başarısız:',err));
+ if(document.readyState==='complete')_regSW();else window.addEventListener('load',_regSW);
+}
+async function checkPermState(name){
+ try{if(!navigator.permissions?.query)return 'unknown';const r=await navigator.permissions.query({name});return r.state}catch(_){return 'unknown'}
+}
+function permLabel(st){return st==='granted'?['İzin verildi','ok']:st==='denied'?['Engellendi — tarayıcı/uygulama ayarlarından açın','bad']:['İzin henüz istenmedi','']}
+async function reqPerm(kind,onDone){
+ try{
+  if(kind==='microphone'){
+   if(!navigator.mediaDevices?.getUserMedia){toast('Bu cihaz mikrofon erişimini desteklemiyor.','warn');return}
+   const s=await navigator.mediaDevices.getUserMedia({audio:true});s.getTracks().forEach(t=>t.stop());
+   toast('Mikrofon izni açık. Sesle yazdırmayı kullanabilirsiniz.','ok');
+  }else if(kind==='camera'){
+   if(!navigator.mediaDevices?.getUserMedia){toast('Bu cihaz kamera erişimini desteklemiyor.','warn');return}
+   const s=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});s.getTracks().forEach(t=>t.stop());
+   toast('Kamera izni açık. Doğrudan çekimle tarama yapabilirsiniz.','ok');
+  }else if(kind==='geolocation'){
+   if(!navigator.geolocation){toast('Bu cihaz konum erişimini desteklemiyor.','warn');return}
+   await new Promise((ok,no)=>navigator.geolocation.getCurrentPosition(ok,no,{timeout:10000}));
+   toast('Konum izni açık.','ok');
+  }
+ }catch(e){
+  const m=e?.name==='NotAllowedError'||e?.code===1?'İzin reddedildi. Tarayıcı veya telefon ayarlarından izni açın.':(e?.message||'İzin alınamadı.');
+  toast(m,'warn');
+ }finally{if(onDone)onDone()}
+}
 function openSettings(){if(document.getElementById('setov'))return;history.pushState({s:1},'');
  const o=E('div',`<div class="sbox"><div class="shd"><button class="lback" id="sx" type="button" data-nv="1" aria-label="Geri">${ICO.back}</button><b>Ayarlar</b></div>
   <div class="ssec"><h4>Ekran Görüntüsü Tarama</h4><div class="sw" id="soto" data-nv="1"><span>Otomatik tarama <b id="sotos"></b></span><i class="tg"></i></div><p style="font-size:12px;color:#6b7794;margin:6px 0 0;line-height:1.4">Açıkken eklenen fotoğraflar hemen okunur. Kapalıyken “Tara” tuşuna basmanız gerekir.</p><button class="btn l" id="sham" type="button" data-nv="1" style="width:100%;margin:10px 0 0">Son okunan ham metni kopyala</button></div>
@@ -444,7 +499,7 @@ function openSettings(){if(document.getElementById('setov'))return;history.pushS
  <div class="ocrm" id="socr" role="radiogroup" aria-label="OCR Motoru">
   <button type="button" class="ocrc" data-e="ai" data-nv="1" role="radio" aria-checked="false">
    <i class="oi"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></i>
-   <span class="ob"><span class="ot">Hızlı AI OCR <em>Önerilen</em></span><small>Ehliyet, ruhsat, e-Devlet/SBM ve poliçeleri saniyeler içinde yüksek doğrulukla okur. İnternet gerektirir.</small></span>
+   <span class="ob"><span class="ot">Hızlı AI OCR <em>Geliştirilmiş</em></span><small>PNG ekran görüntüleri ve kamera fotoğraflarını Türkçe doğrulayıcı ile çapraz kontrol ederek hızlı okur. İnternet gerektirir.</small></span>
    <span class="or" aria-hidden="true"></span>
   </button>
   <button type="button" class="ocrc" data-e="tesseract" data-nv="1" role="radio" aria-checked="false">
@@ -453,9 +508,18 @@ function openSettings(){if(document.getElementById('setov'))return;history.pushS
    <span class="or" aria-hidden="true"></span>
   </button>
  </div></div>
+ <div class="ssec"><h4>Uygulama İzinleri</h4>
+ <div class="permlist">
+  <div class="permrow"><i class="pi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v4"/></svg></i><div class="pb"><b>Mikrofon (Sesle Yazdırma)</b><small id="p_mic">Kontrol ediliyor…</small></div><button class="btn l" type="button" data-perm="microphone" data-nv="1">İzin Ver</button></div>
+  <div class="permrow"><i class="pi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3l-2.5-3z"/><circle cx="12" cy="13" r="3.5"/></svg></i><div class="pb"><b>Kamera (Evrak Tarama)</b><small id="p_cam">Kontrol ediliyor…</small></div><button class="btn l" type="button" data-perm="camera" data-nv="1">İzin Ver</button></div>
+  <div class="permrow"><i class="pi"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/></svg></i><div class="pb"><b>Konum (Kaza Yeri GPS)</b><small id="p_geo">Kontrol ediliyor…</small></div><button class="btn l" type="button" data-perm="geolocation" data-nv="1">İzin Ver</button></div>
+ </div></div>
+ <div class="ssec" id="spwa" style="display:none"><h4>Uygulama Kurulumu & İkonu</h4>
+ <button class="btn o" id="spwabtn" type="button" data-nv="1" style="width:100%;margin:0">Ana Ekrana Yükle (İkonlu)</button>
+ <p class="pwa-note" id="spwanote"></p></div>
  <div class="ssec"><h4>Arşiv ve Çöp Kutusu</h4><button class="sbrow" id="sarc" type="button" data-nv="1"><i class="si">${ICO.arc}</i><span><b>Arşiv</b><small id="sarcn"></small></span>${ICO.chev}</button><button class="sbrow" id="strs" type="button" data-nv="1"><i class="si">${ICO.trash}</i><span><b>Çöp Kutusu</b><small id="strsn"></small></span>${ICO.chev}</button></div>
  <button class="btn" id="sok" data-nv="1" style="width:100%;margin:14px 0 0">Tamam</button></div>`);o.id='setov';
- const close=()=>{o.remove();if(history.state&&history.state.s)history.back()};
+ const close=()=>{_onPwaChange=()=>{};o.remove();if(history.state&&history.state.s)history.back()};
  const sync=()=>{o.querySelector('#soto').classList.toggle('on',!!CFG.oto);o.querySelector('#sotos').textContent=CFG.oto?'açık':'kapalı';o.querySelector('#svon').classList.toggle('on',!!CFG.vib);o.querySelector('#svs').textContent=CFG.vib?'açık':'kapalı';const sg=o.querySelector('#svl');sg.classList.toggle('off',!CFG.vib);sg.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.l==CFG.lvl));o.querySelectorAll('.thc').forEach(b=>b.classList.toggle('on',b.dataset.k==CFG.tema));o.querySelectorAll('#socr .ocrc').forEach(b=>{const on=b.dataset.e==CFG.ocrEngine;b.classList.toggle('on',on);b.setAttribute('aria-checked',on?'true':'false')})};
  const G=o.querySelector('#sth');Object.entries(THEMES).forEach(([k,T])=>{const b=E('button',`<span><i style="background:${T.hd.includes('gradient')?T.hd.match(/#[0-9a-f]{6}/i)[0]:T.hd}"></i><i style="background:${T.n}"></i><i style="background:${T.bg}"></i></span>${T.ad}`,'thc');b.dataset.k=k;b.dataset.nv='1';b.onclick=()=>{CFG.tema=k;applyTheme(k);saveCfg();sync();vib()};G.append(b)});
  o.querySelector('#sham').onclick=()=>sonHam?ocrKopyala(sonHam):toast('Henüz okunan metin yok.','warn');
@@ -464,6 +528,30 @@ function openSettings(){if(document.getElementById('setov'))return;history.pushS
  o.querySelectorAll('#svl button').forEach(b=>b.onclick=()=>{CFG.lvl=b.dataset.l;saveCfg();sync();vib()});
  o.querySelector('#svt').onclick=()=>vib(true);
  o.querySelectorAll('#socr .ocrc').forEach(b=>b.onclick=()=>{const e=b.dataset.e==='tesseract'?'tesseract':'ai';if(CFG.ocrEngine===e)return;CFG.ocrEngine=e;saveCfg();sync();vib();taraDurum();if(e==='tesseract')ocrIsit();toast(e==='ai'?'Hızlı AI OCR seçildi.':'Tesseract.js (çevrimdışı) seçildi.','ok')});
+ const refreshPerms=async()=>{
+  const map=[['microphone','#p_mic'],['camera','#p_cam'],['geolocation','#p_geo']];
+  for(const [nm,sel] of map){const el=o.querySelector(sel);if(!el)continue;const [txt,cls]=permLabel(await checkPermState(nm));el.textContent=txt;el.className=cls}
+ };
+ refreshPerms();
+ o.querySelectorAll('[data-perm]').forEach(b=>b.onclick=()=>reqPerm(b.dataset.perm,refreshPerms));
+ const pwaCard=o.querySelector('#spwa'),pwaBtn=o.querySelector('#spwabtn'),pwaNote=o.querySelector('#spwanote');
+ const syncPwaSet=()=>{
+  if(!pwaCard||!o.isConnected)return;
+  if(_isStandalone()){pwaCard.style.display='none';return}
+  pwaCard.style.display='';
+  if(_pwaPrompt){
+   pwaBtn.style.display='';
+   pwaNote.textContent='Uygulama kendi ikonu ve tam ekran görünümüyle telefonunuza yüklenir.';
+   pwaBtn.onclick=async()=>{if(!_pwaPrompt)return;try{await _pwaPrompt.prompt();const ch=await _pwaPrompt.userChoice;if(ch&&ch.outcome==='accepted'){_pwaPrompt=null;_syncPwaHome();syncPwaSet()}}catch(err){toast('Kurulum başlatılamadı: '+(err?.message||'tekrar deneyin'),'warn')}};
+  }else if(_isIOS){
+   pwaBtn.style.display='none';
+   pwaNote.textContent='iPhone/iPad için Safari Paylaş düğmesine basıp "Ana Ekrana Ekle" seçeneğini seçin.';
+  }else{
+   pwaBtn.style.display='none';
+   pwaNote.textContent='Chrome sağ üst menü (⋮) → "Uygulamayı yükle" veya "Ana ekrana ekle" seçeneğini kullanın. (Uygulama önizleme oturumu yerine yayınlanan bağlantıda doğrudan kurulur.)';
+  }
+ };
+ syncPwaSet();_onPwaChange=syncPwaSet;
  const bc=()=>{const a=Object.values(DB()).filter(hasData),n1=a.filter(r=>r.arc&&!r.del).length,n2=a.filter(r=>r.del).length;o.querySelector('#sarcn').textContent=n1?n1+' tutanak':'Boş';o.querySelector('#strsn').textContent=n2?n2+' tutanak':'Boş'};bc();o._bc=bc;o.querySelector('#sarc').onclick=()=>openBin('arc');o.querySelector('#strs').onclick=()=>openBin('del');
  o.querySelector('#sx').onclick=o.querySelector('#sok').onclick=close;o.onclick=e=>{if(e.target==o)close()};
  sync();document.body.append(o)}
@@ -1381,9 +1469,9 @@ async function report(pg,sc){pg=pg||0;const d=buyukKayit({...S.d}),cv=document.c
   for(let i=0;i<k;i++){const X=V[i],bx=11+i*(bw+gp);x.fillStyle='#fff';x.fillRect(bx,top,bw,bh);x.strokeStyle='#000';x.lineWidth=2;x.strokeRect(bx+1,top+1,bw-2,bh-2);x.beginPath();x.moveTo(bx,top+th);x.lineTo(bx+bw,top+th);x.stroke();
    x.fillStyle='#000';x.font=`bold ${fs}px Arial`;x.textAlign='center';x.fillText(vr[pick](X),bx+bw/2,top+th-8);await drawSig(X,bx+4,top+th+2,bw-8,bh-th-24,bw-16,bh-th-28);T(d[X+'ad'],bx+bw/2,top+bh-8,bw-10,15,'center')}}
  return cv}
-async function paylas(){hazirlaniyor('pdf');const b=await rPdf(),n=dosyaAdi('pdf'),f=new File([b],n,{type:'application/pdf'});
- if(navigator.canShare&&navigator.canShare({files:[f]})){try{await navigator.share({files:[f],title:'Kaza Tutanağı'});return}catch(e){if(e.name=='AbortError')return}}
- dlBlob(b,n);ask('Bu cihaz doğrudan paylaşımı desteklemiyor; PDF indirildi. İndirilen dosyayı paylaşabilirsiniz.')}
+async function paylas(){hazirlaniyor('pdf');const b=await rPdf(),n=dosyaAdi('pdf');
+ let can=false;try{const f=new File([b],n,{type:'application/pdf'});can=!!(navigator.share&&(!navigator.canShare||navigator.canShare({files:[f]})));if(can){await navigator.share({files:[f],title:'Kaza Tutanağı'});return}}catch(e){if(e&&e.name==='AbortError')return;console.warn('PDF share fallback:',e)}
+ dlBlob(b,n);toast('PDF indirildi: '+n+' (İndirilenler klasöründen paylaşabilirsiniz.)','ok')}
 $('#info').onclick=showInfo;$('#setBtn').onclick=openSettings;
 setTimeout(()=>ld(TPL),1500);
 home();
@@ -1840,15 +1928,18 @@ function belgeGuncelle(X){
  e.value=belgeSec(X,tam);document.querySelector('#edit').onchange({target:e,type:'change'});S.d[X+'belgeOto']=e.value;
 }
 document.addEventListener('change',e=>{const X=e.target.dataset?.t;if(X&&e.isTrusted){delete S.d[X+'cins'];setTimeout(()=>belgeGuncelle(X),0)}});
-const scanBtn=X=>`<button type="button" class="tara" data-tara="e" data-x="${X}" data-nv="1"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg></i><span><b>Ekran Görüntüsü Tara</b><small>Sürücü ve araç bilgilerini doldurur (birden fazla seçilebilir)</small></span></button><div class="fserit" data-f="${X}"></div>`;
+const scanBtn=X=>`<button type="button" class="tara" data-tara="e" data-x="${X}" data-nv="1"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 8V5a1 1 0 0 1 1-1h3M16 4h3a1 1 0 0 1 1 1v3M20 16v3a1 1 0 0 1-1 1h-3M8 20H5a1 1 0 0 1-1-1v-3M7 12h10"/></svg></i><span><b>Kamera / Ekran Görüntüsü Tara</b><small>Kamera ile çekin veya galeriden seçin (birden fazla seçilebilir)</small></span></button><div class="fserit" data-f="${X}"></div>`;
 
 /* Google Cloud Vision API ile çok hızlı ve yüksek doğruluklu OCR */
 async function ocrResimGoogle(dosya){
  const url=URL.createObjectURL(dosya),im=new Image();im.src=url;await im.decode();
- const maxSide=1800,sc=Math.min(1,maxSide/Math.max(im.width,im.height));
+ const isPng=dosya&&dosya.type==='image/png';
+ const maxSide=2200,sc=Math.min(1,maxSide/Math.max(im.width,im.height));
  const c=document.createElement('canvas');c.width=Math.round(im.width*sc);c.height=Math.round(im.height*sc);
  c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);
- return c.toDataURL('image/jpeg',0.86).split(',')[1];
+ const mimeType=isPng?'image/png':'image/jpeg';
+ const dataUrl=isPng?c.toDataURL('image/png'):c.toDataURL('image/jpeg',0.92);
+ return {b64:dataUrl.split(',')[1],mimeType};
 }
 /* Vision metni sütun sütun verebilir; kelime konumlarından satırları yeniden kurar */
 let ocrAci=0;
@@ -1966,7 +2057,7 @@ function ocrSatirlar(kelimeler){
  return satirlar.map(l=>l.k.sort((a,b)=>a.x-b.x).reduce((m,w,i,d)=>m+(i&&w.x-d[i-1].s>w.h*.15?' ':'')+w.t,'')).join('\n');
 }
 async function ocrGoogleVision(dosya,key){
- const b64=await ocrResimGoogle(dosya);
+ const {b64}=await ocrResimGoogle(dosya);
  const res=await fetch('https://vision.googleapis.com/v1/images:annotate?key='+encodeURIComponent(key),{
   method:'POST',headers:{'Content-Type':'application/json'},
   body:JSON.stringify({requests:[{image:{content:b64},features:[{type:'DOCUMENT_TEXT_DETECTION',maxResults:1}],imageContext:{languageHints:['tr','en']}}]})
@@ -1978,14 +2069,14 @@ async function ocrGoogleVision(dosya,key){
  if(r&&r.textAnnotations&&r.textAnnotations.length>1&&r.textAnnotations.slice(1).every(k=>k.boundingPoly?.vertices))return ocrSatirlar(r.textAnnotations.slice(1));
  return (r&&r.fullTextAnnotation&&r.fullTextAnnotation.text)||(r&&r.textAnnotations&&r.textAnnotations[0]&&r.textAnnotations[0].description)||'';
 }
-/* Hızlı AI OCR: sunucu üzerindeki /api/ocr uç noktasını kullanır */
+/* Hızlı AI OCR (Geliştirilmiş): sunucu üzerindeki /api/ocr uç noktasını kullanır */
 async function ocrGeminiAI(dosya){
- const b64=await ocrResimGoogle(dosya);
- const ctrl=new AbortController(),tm=setTimeout(()=>ctrl.abort(),35000);
+ const {b64,mimeType}=await ocrResimGoogle(dosya);
+ const ctrl=new AbortController(),tm=setTimeout(()=>ctrl.abort(),45000);
  try{
   const res=await fetch('/api/ocr',{
    method:'POST',headers:{'Content-Type':'application/json'},
-   body:JSON.stringify({imageBase64:b64,mimeType:'image/jpeg'}),
+   body:JSON.stringify({imageBase64:b64,mimeType}),
    signal:ctrl.signal
   });
   const j=await res.json().catch(()=>({}));
@@ -2177,10 +2268,28 @@ function ocrBasla(X){
  if(tarama){if(tarama.X==X)taraDurdur();else toast('Diğer araçta tarama sürüyor.','warn');return}
  if(fotoBekleyen(X).length)ocrTara(X);else fotoSec(X);
 }
-function fotoSec(X){
+function fotoInputAc(X,kamera){
  ocrIsit();document.getElementById('tsec')?.remove();
- const i=document.createElement('input');i.id='tsec';i.type='file';i.accept='image/*';i.multiple=true;i.hidden=true;
- i.onchange=()=>{if(i.files.length)fotoHazirla(X,[...i.files]);i.remove()};document.body.append(i);i.click();
+ const i=document.createElement('input');i.id='tsec';i.type='file';i.accept='image/*';
+ if(kamera)i.setAttribute('capture','environment');else i.multiple=true;
+ i.hidden=true;i.onchange=()=>{if(i.files.length)fotoHazirla(X,[...i.files]);i.remove()};
+ document.body.append(i);i.click();
+}
+function fotoSec(X){
+ ocrIsit();
+ const box=ocrPencere();
+ box.innerHTML=`<div class="tphd"><i class="tpic">${_ocrSvg.doc}</i><h3>Belge veya Ekran Görüntüsü Ekle</h3></div>
+  <span class="tpbadge on">${CFG.ocrEngine==='tesseract'?'Tesseract.js (Çevrimdışı)':'Hızlı AI OCR (Geliştirilmiş)'}</span>
+  <p>Kamerayla doğrudan belge çekebilir ya da galeriden bir veya birden fazla ekran görüntüsü seçebilirsiniz.</p>
+  <div class="tpag">
+   <button type="button" class="btn o tpact" id="tp_cam">${_ocrSvg.cam}<span>Kamera ile Çek</span></button>
+   <button type="button" class="btn tpact" id="tp_gal">${_ocrSvg.gal}<span>Galeriden Seç</span></button>
+  </div>
+  <button type="button" class="btn tpcancel" id="tp_x">${_ocrSvg.x}<span>Vazgeç</span></button>`;
+ box.querySelector('#tp_cam').onclick=()=>{ocrKapat();fotoInputAc(X,true)};
+ box.querySelector('#tp_gal').onclick=()=>{ocrKapat();fotoInputAc(X,false)};
+ box.querySelector('#tp_x').onclick=ocrKapat;
+ const ov=document.getElementById('tpen');if(ov)ov.onclick=e=>{if(e.target===ov)ocrKapat()};
 }
 function fotoYon(im){
  const k=200/Math.max(im.width,im.height),w=Math.round(im.width*k),h=Math.round(im.height*k),c=document.createElement('canvas');c.width=w;c.height=h;
@@ -2196,7 +2305,9 @@ async function fotoHazirla(X,dosyalar){
  for(const d of dosyalar)try{
   const url=URL.createObjectURL(d),im=new Image();im.src=url;await im.decode();URL.revokeObjectURL(url);
   const a=fotoYon(im)??(im.width>im.height?90:0);
-  yeni.push({id:Date.now()+Math.random(),b:await ocrDondur(d,a,2200,.85),t:await ocrDondur(d,a,320,.7),r:3,o:0,s:0});
+  const isPng=d&&d.type==='image/png';
+  const storedB=(a===0&&isPng&&im.width<=2200&&im.height<=2200)?await new Promise(ok=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.readAsDataURL(d)}):await ocrDondur(d,a,2200,.92);
+  yeni.push({id:Date.now()+Math.random(),b:storedB,t:await ocrDondur(d,a,320,.75),r:3,o:0,s:0});
  }catch(e){console.warn(e);toast('Bir fotoğraf açılamadı.','warn')}
  if(S===rec&&yeni.length){if(CFG.oto)yeni.forEach(f=>f.bekle=1);await fotoYaz(k,[...await fotoOku(k),...yeni]);otoBaslat()}
 }
@@ -2216,7 +2327,7 @@ function taraDurum(){
   const b=document.querySelector(`[data-tara][data-x="${X}"]`);if(!b)return;const n=fotoBekleyen(X).length;
   b.classList.toggle('calisiyor',!!calisan);
   const motAd=CFG.ocrEngine==='tesseract'?'Tesseract':'Hızlı AI OCR';
-  const bas=calisan?'Durdur':n?`Tara (${n} fotoğraf)`:'Ekran Görüntüsü Tara',alt=calisan?tarama.yazi:n?`Dokunun, sırayla okunsun (${motAd})`:(CFG.oto?`Fotoğraf ekleyin, otomatik okunsun (${motAd})`:`Fotoğraf ekleyin, sonra tarayın (${motAd})`);
+  const bas=calisan?'Durdur':n?`Tara (${n} fotoğraf)`:'Kamera / Ekran Görüntüsü Tara',alt=calisan?tarama.yazi:n?`Dokunun, sırayla okunsun (${motAd})`:(CFG.oto?`Kamera veya galeri seçin, otomatik okunsun (${motAd})`:`Kamera veya galeri seçin (${motAd})`);
   let y=b.querySelector('.tyeni');
   if(!y){y=document.createElement('span');y.className='tyeni';y.dataset.yeniden=X;y.setAttribute('role','button');y.setAttribute('aria-label','Fotoğrafları yeniden tara');y.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11a9 9 0 0 1 15.5-5.5L21 8"/><path d="M21 3v5h-5"/><path d="M21 13a9 9 0 0 1-15.5 5.5L3 16"/><path d="M3 21v-5h5"/></svg>';b.append(y)}
   y.hidden=!!calisan||!l.some(f=>f.s!==0);
@@ -2260,6 +2371,26 @@ async function ocrTara(X){
     for(const [ak,av] of Object.entries(flds)){const sv=String(av||'').trim();if(sv)bulunan[ak]=sv}
     if(aiRes.hasDriverSection&&(bulunan.ad||bulunan.tc))bulunan._s=1;
     if(aiRes.hasOwnerSection&&bulunan.sad)bulunan._h=1;
+    /* Çapraz doğrulama: kendi Türkçe ayrıştırıcımızı ham AI metni üzerinde çalıştırıp eksik/hatalı alanları tamamla */
+    if(metin){
+     const kural=ocrEkran(metin);
+     if(kural._s&&!bulunan._s&&!bulunan._h)bulunan._s=1;
+     if(kural._h&&!bulunan._h)bulunan._h=1;
+     for(const [kk,kv] of Object.entries(kural)){
+      if(kk[0]==='_'||!kv)continue;
+      if(!bulunan[kk]){
+       if((kk==='ad'||kk==='tc')&&bulunan._h&&!bulunan._s)continue;
+       if((kk==='sad'||kk==='stc')&&bulunan._s&&!bulunan._h)continue;
+       bulunan[kk]=kv;
+      }else if(kk==='tc'&&!tcGecerli(bulunan.tc)&&tcGecerli(kv)){
+       bulunan.tc=kv;
+      }else if(kk==='sasi'&&bulunan.sasi.length!==17&&kv.length===17){
+       bulunan.sasi=kv;
+      }else if(kk==='plaka'&&!/^(0[1-9]|[1-7]\d|8[01])[A-PR-VYZ]{1,3}\d{2,5}$/.test(bulunan.plaka)&&/^(0[1-9]|[1-7]\d|8[01])[A-PR-VYZ]{1,3}\d{2,5}$/.test(kv)){
+       bulunan.plaka=kv;
+      }
+     }
+    }
     if(!metin)metin=Object.values(flds).filter(Boolean).join('\n');
     aiUsed=true;
    }catch(e){

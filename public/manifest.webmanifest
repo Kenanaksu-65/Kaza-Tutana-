@@ -1,0 +1,37 @@
+{
+  "id": "/",
+  "name": "Kaza Tutanağı",
+  "short_name": "Kaza Tut.",
+  "description": "Çok araçlı maddi hasarlı kaza tutanağı, kroki editörü, sesle yazdırma ve hızlı evrak tarama uygulaması.",
+  "lang": "tr",
+  "dir": "ltr",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["standalone", "minimal-ui"],
+  "orientation": "any",
+  "prefer_related_applications": false,
+  "theme_color": "#0b1f4d",
+  "background_color": "#09204c",
+  "categories": ["utilities", "productivity"],
+  "icons": [
+    {
+      "src": "/pwa-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/pwa-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
+  ]
+}

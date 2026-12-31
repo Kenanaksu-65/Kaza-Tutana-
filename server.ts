@@ -1,6 +1,7 @@
 import 'dotenv/config';
 import express from 'express';
 import type { Request, Response } from 'express';
+import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { GoogleGenAI } from '@google/genai';
@@ -8,7 +9,7 @@ import { GoogleGenAI } from '@google/genai';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
-const MAX_BASE64_LENGTH = 12_000_000; // ~9 MB raw image
+const MAX_BASE64_LENGTH = 15_000_000; // ~11 MB raw image
 
 const VALID_VEHICLE_TYPES = new Set([
   'MINIBUS',
@@ -23,49 +24,57 @@ const VALID_VEHICLE_TYPES = new Set([
   'IS MAKINASI',
 ]);
 
-const OCR_SYSTEM_INSTRUCTION = `Sen Türkiye'deki trafik kaza tutanağı evrakları için uzmanlaşmış ultra hızlı ve yüksek doğruluklu bir OCR motorusun.
-Görseldeki belge şu türlerden biri veya birkaçı olabilir:
-- T.C. Kimlik Kartı / Nüfus Cüzdanı
+const OCR_SYSTEM_INSTRUCTION = `Sen Türkiye'deki trafik kaza tutanağı evrakları için uzmanlaşmış yüksek doğruluklu bir OCR motorusun.
+Önceliğin %100 DOĞRULUKTUR — her karakteri dikkatlice kontrol et, tahmin yürütme.
+
+Görsel şunlardan biri veya birkaçı olabilir:
+- e-Devlet / SBM / Mobil Kaza Tutanağı ekran görüntüleri ("Sürücü Bilgileri", "Sürücü Belgesi Bilgileri", "Araç Bilgileri", "Sahiplik Bilgileri", "Sigorta Bilgileri", "Muayene Bilgileri")
 - Yeni veya Eski Tip Sürücü Belgesi (Ehliyet)
+- T.C. Kimlik Kartı / Nüfus Cüzdanı
 - Araç Tescil Belgesi (Ruhsat)
-- e-Devlet / SBM / Mobil Kaza Tutanağı ekran görüntüleri (Sürücü Bilgileri, Sürücü Belgesi Bilgileri, Araç Bilgileri, Sahiplik Bilgileri, Sigorta Bilgileri)
 - Zorunlu Trafik Sigortası Poliçesi
 - Yeşilkart (Green Card) Sigorta Belgesi
 
-Kurallar:
-1. Görsel ters veya yan dönmüşse metni doğru okuyarak görüntüdeki yazıları düzeltmek için saat yönünde gereken döndürme açısını "rotationDegrees" (0, 90, 180 veya 270) olarak döndür.
-2. "rawText" alanına belgede görünen TÜM metinleri satır yapısını koruyarak eksiksiz yaz.
-3. Görselde AÇIKÇA görünmeyen veya okunamayan hiçbir alanı tahmin etme, boş string ("") bırak.
-4. Sürücü ve Araç Sahibi/Sigortalı ayrımı KRİTİKTİR:
-   - "Sürücü Bilgileri", "Sürücü Belgesi Bilgileri", Ehliyet veya T.C. Kimlik kartındaki kişi -> "ad", "tc", "belge", "alil", "alilce", "tel" alanlarına yaz ve "hasDriverSection": true yap.
-   - "Sahiplik Bilgileri", "Sigortalı", "Sigorta Ettiren", "Araç Sahibi" veya Ruhsat C.1.1/C.1.2'deki kişi/firma -> "sad", "stc" alanlarına yaz ve "hasOwnerSection": true yap.
-   - Ruhsat veya yalnızca Sahiplik Bilgileri ekranında sürücü başlığı yoksa ASLA "ad" veya "tc" doldurma!
-   - Ehliyet/Sürücü ekranında sahip/sigortalı bilgisi yoksa ASLA "sad" veya "stc" doldurma!
-5. Alan biçimleri:
-   - "tc": 11 haneli T.C. kimlik numarası (yalnızca rakam).
-   - "stc": 10 haneli Vergi No veya 11 haneli T.C. kimlik no (yalnızca rakam).
-   - "belge": Ehliyet belge no (madde 5) ve sınıfları (madde 9) birlikte. Örn: "123456 / B, A2" (sadece belge no varsa "123456", sadece sınıflar varsa "B, A2").
-   - "alil": Belgenin alındığı il (örn: "İstanbul", "Ankara", "İzmir").
-   - "alilce": Belgenin alındığı ilçe (belgede yazıyorsa).
-   - "tel": Telefon numarası (belgede varsa).
-   - "plaka": Türk plaka formatı, boşluksuz büyük harf (örn: "34ABC123").
-   - "marka": Araç markası ve model yılı (varsa) "Marka-YYYY" formatında (örn: "Renault-2021", "Ford-2019", "Volkswagen-2020"). Model yılı yoksa sadece marka.
-   - "kul": Yalnızca "Hususi" veya "Ticari" (belirgin değilse "").
-   - "sasi": 17 haneli şasi/VIN numarası (büyük harf ve rakam, boşluk/tire yok; VIN içinde O/Q yerine 0, I yerine 1 kullan). Eski araçlarda daha kısa olabilir.
-   - "cins": Araç cinsi varsa yalnızca şunlardan biri: MINIBUS, OTOBUS, KAMYONET, KAMYON, CEKICI, OTOMOBIL, MOTORLU BISIKLET, MOTOSIKLET, TRAKTOR, IS MAKINASI.
-   - "ssirket": Sigorta şirketinin unvanı (örn: "ALLIANZ SIGORTA", "TURKIYE SIGORTA").
+Kritik Okuma Kuralları:
+1. "rawText": Görseldeki TÜM metni satır satır, bölüm başlıkları ve iki nokta üst üste (etiket: değer) yapısını koruyarak BİREBİR yaz. Tablo/sütun halindeki ekran görüntülerinde her etiketi kendi satırındaki değeriyle doğru eşleştir!
+2. "rotationDegrees": Görüntüyü okunur ve dik hale getirmek için saat yönünde gereken döndürme açısı (0, 90, 180 veya 270). Zaten dikse 0 döndür.
+3. Emin olmadığın, kesik, bulanık veya görselde yer almayan hiçbir alanı uydurma — boş string ("") bırak.
+4. Rakam / Harf Karışıklığını Önle:
+   - T.C. Kimlik No (11 hane), Vergi No (10 hane), Poliçe No, Acente No, Tarih alanlarında harf değil rakam kullan (O->0, I/l->1, S->5, B->8).
+   - 17 haneli Şasi/VIN numarasında O, Q ve I harfleri standartta bulunmaz (bunları 0 ve 1 olarak kontrol et).
+   - Türkçe karakterleri (Ç, Ğ, İ, Ö, Ş, Ü, ç, ğ, ı, i, ö, ş, ü) doğru koru! Özellikle Ad, Soyad, Sigorta Şirketi, İl, İlçe alanlarında harf atlama.
+   - Plaka formatı: 2 haneli il kodu (01-81) + 1-3 harf + 2-5 rakam. Boşluksuz büyük harf yaz (ör. "34ABC123").
+5. Sürücü ve Araç Sahibi / Sigortalı Ayrımı (ÇOK ÖNEMLİ):
+   - "Sürücü Bilgileri", "Sürücü Belgesi Bilgileri", Ehliyet veya T.C. Kimlik Kartı -> "ad", "tc", "belge", "alil", "alilce", "tel" alanlarını doldur ve "hasDriverSection": true yap.
+   - "Sahiplik Bilgileri", "Sigortalı", "Sigorta Ettiren", "Araç Sahibi" veya Ruhsat C.1.1 / C.1.2 -> "sad", "stc" alanlarını doldur ve "hasOwnerSection": true yap.
+   - Ruhsatta veya yalnızca "Sahiplik Bilgileri" ekranında sürücü başlığı yoksa ASLA "ad" / "tc" doldurma!
+   - Ehliyet/sürücü ekranında sahip/sigortalı bilgisi yoksa ASLA "sad" / "stc" doldurma!
+   - e-Devlet/SBM sorgu ekranında sürücü başlığı olmadan Anne Adı/Baba Adı "Sahiplik Bilgileri" altındaysa bu kişi araç sahibidir ("sad", "stc"), sürücü değildir!
+6. Alan Biçimleri:
+   - "tc": 11 haneli rakam (yalnızca sürücünün T.C. Kimlik numarası).
+   - "stc": 10 haneli Vergi No veya 11 haneli T.C. No (yalnızca araç sahibi / sigortalının numarası).
+   - "belge": Ehliyet belge no (madde 5) ve sınıfları (madde 9): "123456 / B, A2" (hangileri varsa).
+   - "alil": Belgenin alındığı il (ör. "İstanbul", "Ankara", "İzmir").
+   - "alilce": Belgenin alındığı ilçe (yazıyorsa).
+   - "tel": Telefon numarası (yazıyorsa).
+   - "plaka": Türk plaka kodu, boşluksuz büyük harf (ör. "34ABC123").
+   - "marka": Marka ve varsa model yılı "Marka-YYYY" biçiminde (ör. "Renault-2021", "Fiat-2022"). Yıl yoksa yalnızca marka.
+   - "kul": Yalnızca "Hususi" veya "Ticari" (emin değilsen "").
+   - "sasi": Şasi / VIN numarası (boşluk/tire yok, büyük harf).
+   - "cins": Varsa yalnızca şu listeden biri: MINIBUS, OTOBUS, KAMYONET, KAMYON, CEKICI, OTOMOBIL, MOTORLU BISIKLET, MOTOSIKLET, TRAKTOR, IS MAKINASI.
+   - "ssirket": Sigorta şirketinin tam unvanı.
    - "sacente": Acente no / levha no.
    - "spolice": Poliçe numarası.
-   - "sbitis": Poliçe bitiş tarihi GG.AA.YYYY biçiminde (örn: "15.08.2026").
+   - "sbitis": Poliçe bitiş tarihi GG.AA.YYYY (ör. "15.08.2026").
    - "ykno": Yeşilkart numarası (varsa).
-   - "ykulke": Yeşilkart ülke kodu/adı (varsa).
-   - "ykpas": Pasaport numarası (varsa).
+   - "ykulke": Yeşilkart ülke (varsa).
+   - "ykpas": Pasaport no (varsa).
 Yalnızca belirtilen JSON şemasına uygun yanıt ver.`;
 
 const OCR_RESPONSE_SCHEMA = {
   type: 'object',
   properties: {
-    rawText: { type: 'string', description: 'Belgedeki tüm okunan metin, satır yapısıyla.' },
+    rawText: { type: 'string', description: 'Belgedeki tüm okunan metin, satır ve etiket: değer yapısıyla eksiksiz.' },
     rotationDegrees: { type: 'integer', description: 'Görseli dik yapmak için saat yönünde döndürme açısı: 0, 90, 180 veya 270.' },
     hasDriverSection: { type: 'boolean', description: 'Belgede sürücü / ehliyet / kimlik bölümü var mı?' },
     hasOwnerSection: { type: 'boolean', description: 'Belgede sahiplik / ruhsat sahibi / sigortalı bölümü var mı?' },
@@ -116,8 +125,22 @@ const toAsciiUpper = (s: string): string =>
 
 const cleanStr = (v: unknown): string => (typeof v === 'string' ? v.replace(/\s+/g, ' ').trim() : '');
 
-function normalizeOcrFields(raw: Record<string, unknown>): Record<string, string> {
+function isValidTurkishId(t: string): boolean {
+  if (!/^[1-9]\d{10}$/.test(t)) return false;
+  const d = [...t].map(Number);
+  const a = d[0] + d[2] + d[4] + d[6] + d[8];
+  const b = d[1] + d[3] + d[5] + d[7];
+  const c10 = ((a * 7 - b) % 10 + 10) % 10;
+  const c11 = d.slice(0, 10).reduce((x, y) => x + y, 0) % 10;
+  return c10 === d[9] && c11 === d[10];
+}
+
+function normalizeOcrFields(raw: Record<string, unknown>): {
+  fields: Record<string, string>;
+  tcValid: boolean | null;
+} {
   const out: Record<string, string> = {};
+  let tcValid: boolean | null = null;
   const set = (k: string, val: string) => {
     const trimmed = val.trim();
     if (trimmed) out[k] = trimmed;
@@ -126,7 +149,10 @@ function normalizeOcrFields(raw: Record<string, unknown>): Record<string, string
   set('ad', cleanStr(raw.ad));
 
   const tcDigits = cleanStr(raw.tc).replace(/\D/g, '');
-  if (tcDigits.length === 11) set('tc', tcDigits);
+  if (tcDigits.length === 11) {
+    tcValid = isValidTurkishId(tcDigits);
+    set('tc', tcDigits);
+  }
 
   set('belge', cleanStr(raw.belge));
   set('alil', cleanStr(raw.alil));
@@ -172,7 +198,7 @@ function normalizeOcrFields(raw: Record<string, unknown>): Record<string, string
   set('ykulke', cleanStr(raw.ykulke));
   set('ykpas', cleanStr(raw.ykpas));
 
-  return out;
+  return { fields: out, tcValid };
 }
 
 const getAiClient = () => {
@@ -187,10 +213,15 @@ const getAiClient = () => {
 async function startServer() {
   const app = express();
   app.disable('x-powered-by');
-  app.use(express.json({ limit: '15mb' }));
+  app.use(express.json({ limit: '18mb' }));
+
+  const isProd = process.env.NODE_ENV === 'production';
+  const appHtmlPath = isProd
+    ? path.resolve(__dirname, 'dist', 'kaza_tutanagi_app.html')
+    : path.resolve(__dirname, 'public', 'kaza_tutanagi_app.html');
 
   app.get('/api/health', (_req: Request, res: Response) => {
-    res.json({ ok: true, engine: 'ai' });
+    res.json({ ok: true, engine: 'ai', model: 'gemini-helium' });
   });
 
   app.post('/api/ocr', async (req: Request, res: Response) => {
@@ -226,7 +257,7 @@ async function startServer() {
       const interaction = await ai.interactions.create({
         model: 'gemini-helium',
         system_instruction: OCR_SYSTEM_INSTRUCTION,
-        generation_config: { thinking_level: 'minimal' },
+        generation_config: { thinking_level: 'medium' },
         store: false,
         input: [
           {
@@ -236,7 +267,7 @@ async function startServer() {
           },
           {
             type: 'text',
-            text: 'Bu belgedeki tüm metni ve yapılandırılmış alanları JSON olarak çıkar.',
+            text: 'Görseldeki tüm metni satır ve etiket:değer yapısıyla eksiksiz oku (rawText), ardından yapılandırılmış tüm alanları doğrulayıp JSON olarak döndür. Özellikle T.C. No, Plaka, Şasi No (17 hane), Poliçe No, Acente No, Türkçe harfler ve Sürücü/Sahip ayrımına dikkat et.',
           },
         ],
         response_format: {
@@ -272,7 +303,7 @@ async function startServer() {
 
       const rotRaw = Number(parsed.rotationDegrees);
       const rotationDegrees = [0, 90, 180, 270].includes(rotRaw) ? rotRaw : 0;
-      const fields = normalizeOcrFields(
+      const { fields, tcValid } = normalizeOcrFields(
         parsed.fields && typeof parsed.fields === 'object' ? parsed.fields : {}
       );
 
@@ -283,6 +314,7 @@ async function startServer() {
         rotationDegrees,
         hasDriverSection: Boolean(parsed.hasDriverSection),
         hasOwnerSection: Boolean(parsed.hasOwnerSection),
+        tcValid,
         fields,
       });
     } catch (err: unknown) {
@@ -303,12 +335,52 @@ async function startServer() {
     }
   });
 
-  if (process.env.NODE_ENV === 'production') {
+  // Serve the standalone Kaza Tutanağı HTML directly at the top-level origin
+  // (no iframe wrapper) so pinch-to-zoom, mic/speech recognition, camera,
+  // geolocation, PWA install icons, and PDF Web Share API all work natively.
+  const sendAppHtml = (_req: Request, res: Response) => {
+    if (fs.existsSync(appHtmlPath)) {
+      res.setHeader('Content-Type', 'text/html; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache');
+      res.sendFile(appHtmlPath);
+      return;
+    }
+    res.status(404).send('Uygulama dosyası bulunamadı.');
+  };
+
+  const publicRoot = isProd
+    ? path.resolve(__dirname, 'dist')
+    : path.resolve(__dirname, 'public');
+
+  app.get(['/manifest.webmanifest', '/manifest.json'], (_req: Request, res: Response) => {
+    const manifestPath = path.join(publicRoot, 'manifest.webmanifest');
+    if (fs.existsSync(manifestPath)) {
+      res.setHeader('Content-Type', 'application/manifest+json; charset=utf-8');
+      res.setHeader('Cache-Control', 'no-cache');
+      res.sendFile(manifestPath);
+      return;
+    }
+    res.status(404).end();
+  });
+
+  app.get('/sw.js', (_req: Request, res: Response) => {
+    const swPath = path.join(publicRoot, 'sw.js');
+    if (fs.existsSync(swPath)) {
+      res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+      res.setHeader('Service-Worker-Allowed', '/');
+      res.setHeader('Cache-Control', 'no-cache');
+      res.sendFile(swPath);
+      return;
+    }
+    res.status(404).end();
+  });
+
+  app.get(['/', '/index.html'], sendAppHtml);
+
+  if (isProd) {
     const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
-    app.get('*', (_req: Request, res: Response) => {
-      res.sendFile(path.join(distDir, 'index.html'));
-    });
+    app.get('*', sendAppHtml);
   } else {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
