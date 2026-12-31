@@ -1,0 +1,6 @@
+{
+  "name": "Kaza Tutanağı",
+  "description": "Çok araçlı kaza tutanağı, kroki editörü ve seçilebilir OCR motorlu (Hızlı AI OCR ve Tesseract.js) evrak tarama uygulaması.",
+  "requestFramePermissions": ["camera", "microphone", "geolocation"],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
